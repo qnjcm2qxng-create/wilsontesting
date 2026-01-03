@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>雙塔建築視覺化系統 3.0</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 15px;
+  overflow: hidden;
+}
+
+.container {
+  display: flex;
+  gap: 15px;
+  max-width: 1900px;
+  margin: 0 auto;
+  height: calc(100vh - 30px);
+}
+
+.control-panel {
+  background: white;
+  border-radius: 15px;
+  padding: 20px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  width: 280px;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow-y: auto;
+}
+
+.control-panel.collapsed {
+  width: 50px;
+  padding: 20px 10px;
+}
+
+.control-panel.collapsed .panel-content {
+  display: none;
+}
+
+.toggle-btn {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  background: #667eea;
+  color: white;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  z-index: 100;
+}
+
+.toggle-btn:hover {
+  background: #5568d3;
+  transform: scale(1.1);
+}
+
+h2 {
+  color: #667eea;
+  margin-bottom: 15px;
+  font-size: 16px;
+  border-bottom: 3px solid #667eea;
+  padding-bottom: 8px;
+}
+
+.control-section {
+  margin-bottom: 15px;
+}
+
+.control-section h3 {
+  color: #764ba2;
+  font-size: 11px;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.building-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 15px;
+}
+
+.building-btn {
+  padding: 8px;
+  border: 2px solid #667eea;
+  background: white;
+  color: #667eea;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.building-btn:hover {
+  background: #667eea;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+}
+
+.building-btn.active {
+  background: #764ba2;
+  border-color: #764ba2;
+  color: white;
+}
+
+.button-group {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.control-btn {
+  padding: 8px 6px;
+  border: 2px solid #667eea;
+  background: white;
+  color: #667eea;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.control-btn:hover {
+  background: #667eea;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+}
+
+.dept-btn {
+  padding: 8px;
+  border: 2px solid #28a745;
+  background: white;
+  color: #28a745;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  margin-bottom: 5px;
+}
+
+.dept-btn:hover {
+  background: #28a745;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+}
+
+.dept-btn.active {
+  background: #28a745;
+  border-color: #28a745;
+  color: white;
+}
+
+.ward-btn {
+  padding: 6px;
+  border: 2px solid #ffc107;
+  background: white;
+  color: #856404;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  margin: 2px;
+}
+
+.ward-btn:hover {
+  background: #ffc107;
+  color: #856404;
+  transform: scale(1.05);
+}
+
+.ward-btn.active {
+  background: #ffc107;
+  border-color: #ffc107;
+  color: #856404;
+  font-weight: bold;
+}
+
+/* 修改：連結顯示系統 - 更緊湊的設計 */
+.link-display {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 15px;
+  overflow-y: auto;
+  max-height: none; /* 移除固定最大高度 */
+  min-height: 50px; /* 最小高度 */
+}
+
+.link-display h4 {
+  font-size: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid rgba(255,255,255,0.3);
+}
+
+.link-display.empty {
+  display: none;
+}
+
+.linked-ward-item {
+  background: rgba(255,255,255,0.15);
+  padding: 6px 8px;
+  margin: 3px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 9px;
+  line-height: 1.3;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+
+.linked-ward-item:hover {
+  background: rgba(255,255,255,0.25);
+  border-color: rgba(255,255,255,0.5);
+  transform: translateX(3px);
+}
+
+.linked-ward-item .ward-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.linked-ward-item .ward-location {
+  font-weight: bold;
+  color: #ffd700;
+  font-size: 8px;
+  white-space: nowrap;
+  padding-right: 10px;
+  flex-shrink: 0;
+}
+
+.linked-ward-item .ward-name {
+  color: white;
+  font-size: 8px;
+  text-align: right;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 5px;
+}
+
+.link-count {
+  display: inline-block;
+  background: rgba(255,255,255,0.3);
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 9px;
+  margin-left: 5px;
+}
+
+/* 建築標籤樣式 - 更小 */
+.building-tag {
+  font-weight: bold;
+  color: #ffd700;
+  font-size: 8px;
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.building-tag-icon {
+  font-size: 7px;
+  background: rgba(255,255,255,0.2);
+  padding: 1px 3px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.main-view {
+  flex: 1;
+  background: white;
+  border-radius: 15px;
+  padding: 20px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-container {
+  background: white;
+  border: 2px solid #667eea;
+  border-radius: 8px;
+  padding: 5px 8px;
+  margin-bottom: 8px;
+  box-shadow: 0 4px 12px rgba(102,126,234,0.2);
+}
+
+.timeline-header {
+  font-weight: bold;
+  font-size: 10px;
+  color: #667eea;
+  margin-bottom: 4px;
+  text-align: center;
+  border-bottom: 1px solid #667eea;
+  padding-bottom: 2px;
+}
+
+.timeline-sections {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+  height: 50px;
+}
+
+.timeline-phase {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-phase[data-phase="ipeb"] {
+  flex: 0 0 35%;
+}
+
+.timeline-phase[data-phase="aa"] {
+  flex: 0 0 30%;
+}
+
+.timeline-phase[data-phase="mcb"] {
+  flex: 0 0 35%;
+}
+
+.phase-title {
+  background: #667eea;
+  color: white;
+  padding: 2px 4px;
+  font-size: 7px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.phase-date {
+  background: #f0f0f0;
+  padding: 2px 4px;
+  font-size: 6px;
+  text-align: center;
+  color: #666;
+  line-height: 1.1;
+}
+
+.phase-periods {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  flex: 1;
+}
+
+.timeline-period {
+  background: #fff;
+  border: 2px solid #ddd;
+  border-radius: 4px;
+  padding: 3px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+}
+
+.timeline-period[data-period="ipeb-week1"] {
+  flex: 0 0 30%;
+}
+
+.timeline-period[data-period="ipeb-week2-month4"] {
+  flex: 0 0 68%;
+}
+
+.timeline-period:hover:not(.disabled) {
+  border-color: #667eea;
+  background: #f8f9ff;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(102,126,234,0.3);
+}
+
+.timeline-period.active {
+  background: #ffd700;
+  border-color: #ffa500;
+  font-weight: bold;
+}
+
+.timeline-period.disabled {
+  background: #e0e0e0;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.period-label {
+  font-size: 6px;
+  font-weight: 600;
+  color: #333;
+  text-align: center;
+  line-height: 1.1;
+}
+
+/* 修改：縮放控制移到左側，更窄的長條形 */
+.zoom-controls {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: white;
+  padding: 8px 4px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  z-index: 10;
+  gap: 6px;
+  width: 36px; /* 更窄的寬度 */
+}
+
+.zoom-slider-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 120px; /* 控制滑桿高度 */
+}
+
+.zoom-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 6px; /* 更窄的滑桿 */
+  height: 100px; /* 更長的垂直滑桿 */
+  background: linear-gradient(to bottom, #667eea 0%, #764ba2 100%);
+  outline: none;
+  border-radius: 3px;
+  cursor: pointer;
+  margin: 0;
+}
+
+.zoom-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #667eea;
+  border: 2px solid white;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  transition: all 0.2s ease;
+}
+
+.zoom-slider::-webkit-slider-thumb:hover {
+  background: #5568d3;
+  transform: scale(1.2);
+}
+
+.zoom-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #667eea;
+  border: 2px solid white;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  transition: all 0.2s ease;
+}
+
+.zoom-slider::-moz-range-thumb:hover {
+  background: #5568d3;
+  transform: scale(1.2);
+}
+
+.zoom-display {
+  color: #667eea;
+  font-weight: 700;
+  font-size: 11px;
+  min-width: 40px;
+  text-align: center;
+  background: #f0f0f0;
+  padding: 3px 6px;
+  border-radius: 5px;
+  margin: 2px 0;
+}
+
+.zoom-reset-btn {
+  width: 28px;
+  height: 28px;
+  border: 2px solid #667eea;
+  background: white;
+  color: #667eea;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zoom-reset-btn:hover {
+  background: #667eea;
+  color: white;
+  transform: scale(1.1);
+}
+
+.zoom-hint {
+  position: absolute;
+  top: 60px;
+  right: 80px;
+  background: rgba(102, 126, 234, 0.95);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 9;
+}
+
+.zoom-hint.show {
+  opacity: 1;
+}
+
+.building-container {
+  flex: 1;
+  overflow: auto;
+  padding-top: 10px;
+  transition: transform 0.2s ease-out;
+  cursor: grab;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+.building-container:active {
+  cursor: grabbing;
+}
+
+.building {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transform-origin: top center;
+}
+
+/* 修改：模式指示器放在timeline下方 */
+.mode-indicator-container {
+  margin: 8px 0;
+  text-align: center;
+}
+
+.mode-indicator {
+  display: inline-block;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-weight: bold;
+  font-size: 9px;
+  box-shadow: 0 2px 8px rgba(102,126,234,0.4);
+}
+
+.floor-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 22px;
+  margin-bottom: 1px;
+}
+
+.floor-number {
+  width: 35px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 9px;
+  color: #764ba2;
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+
+.tower {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+}
+
+.tower.left {
+  align-items: flex-end;
+}
+
+.tower.right {
+  align-items: flex-start;
+}
+
+.space-row {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  align-items: flex-start;
+}
+
+.tower.left .space-row {
+  justify-content: flex-end;
+}
+
+.tower.right .space-row {
+  align-items: flex-start;
+}
+
+.space {
+  padding: 3px 5px;
+  border: 2px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 7px;
+  text-align: center;
+  background: white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  min-width: 55px;
+  max-width: 110px;
+  line-height: 1.1;
+}
+
+.space.ward {
+  min-width: 80px;
+  max-width: 80px;
+}
+
+.space.ward.extended {
+  min-width: 162px;
+  max-width: 162px;
+}
+
+.space:hover {
+  transform: scale(1.05);
+  border-color: #667eea;
+  box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+}
+
+.space.highlight {
+  animation: pulse 1.5s ease-in-out infinite;
+  border-color: #ff6b6b;
+  box-shadow: 0 0 15px rgba(255,107,107,0.6);
+}
+
+.tower.left .space.selected {
+  background: #4a90e2;
+  border-color: #2e5f8a;
+  color: white;
+  font-weight: bold;
+}
+
+.tower.right .space.selected {
+  background: #ffd700;
+  border-color: #ffa500;
+  color: #333;
+  font-weight: bold;
+}
+
+.divider {
+  width: 2px;
+  background: #999;
+  margin: 0 5px;
+  align-self: stretch;
+  flex-shrink: 0;
+}
+
+.programme-floor {
+  padding: 3px 6px;
+  border: 2px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 7px;
+  text-align: center;
+  background: white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  min-width: 70px;
+  max-width: 140px;
+  line-height: 1.1;
+}
+
+.programme-floor:hover {
+  transform: scale(1.05);
+  border-color: #667eea;
+  box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+}
+
+.programme-floor.selected {
+  background: #ffd700;
+  border-color: #ffa500;
+  color: #333;
+  font-weight: bold;
+}
+
+.programme-floor.highlight {
+  animation: pulse 1.5s ease-in-out infinite;
+  border-color: #ff6b6b;
+  box-shadow: 0 0 15px rgba(255,107,107,0.6);
+}
+
+.empty-floor {
+  padding: 3px 10px;
+  border: 2px dashed #ccc;
+  border-radius: 4px;
+  color: #999;
+  font-size: 7px;
+  text-align: center;
+  background: #f9f9f9;
+}
+
+@keyframes pulse {
+  0%, 100% { 
+    transform: scale(1); 
+    box-shadow: 0 0 15px rgba(255,107,107,0.6);
+  }
+  50% { 
+    transform: scale(1.08); 
+    box-shadow: 0 0 25px rgba(255,107,107,0.9);
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="control-panel" id="controlPanel">
+    <button class="toggle-btn" id="toggleBtn" onclick="togglePanel()">◀</button>
+    <div class="panel-content">
+      <h2>🎮 控制面板</h2>
+      
+      <div class="control-section">
+        <h3>🏢 左塔建築選擇</h3>
+        <div class="building-selector">
+          <button class="building-btn active" onclick="switchLeftBuilding(0)">MCBTC</button>
+          <button class="building-btn" onclick="switchLeftBuilding(1)">CLINICAL SCIENCES BUILDING</button>
+          <button class="building-btn" onclick="switchLeftBuilding(2)">DAY TREATMENT BLOCK</button>
+          <button class="building-btn" onclick="switchLeftBuilding(3)">SPECIAL BLOCK</button>
+        </div>
+      </div>
+      
+      <div class="control-section">
+        <h3>📍 整體控制</h3>
+        <div class="button-group">
+          <button class="control-btn" onclick="clearAll()">清除選擇</button>
+        </div>
+      </div>
+      
+      <div class="control-section" id="deptSection">
+        <h3>🏥 部門選擇</h3>
+        <div id="deptButtons"></div>
+      </div>
+      
+      <div class="control-section" id="wardSection" style="display:none">
+        <h3>🛏️ 病房選擇</h3>
+        <div id="wardButtons" style="display:flex;flex-wrap:wrap"></div>
+      </div>
+      
+      <div class="link-display empty" id="linkDisplay">
+        <h4>🔗 相關連結空間 <span class="link-count" id="linkCount">0</span></h4>
+        <div id="linkedWardsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-view">
+    <div class="timeline-container">
+      <div class="timeline-header">Timeline</div>
+      <div class="timeline-sections">
+        <div class="timeline-phase" data-phase="ipeb">
+          <div class="phase-title">decanting to IPEB</div>
+          <div class="phase-date">Q2/2027</div>
+          <div class="phase-periods">
+            <div class="timeline-period" data-period="ipeb-week1" onclick="selectTimePeriod('ipeb-week1')">
+              <div class="period-label">1st week</div>
+            </div>
+            <div class="timeline-period" data-period="ipeb-week2-month4" onclick="selectTimePeriod('ipeb-week2-month4')">
+              <div class="period-label">2nd week to 4th month</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="timeline-phase" data-phase="aa">
+          <div class="phase-title">A&amp;A work of MCB</div>
+          <div class="phase-date">Q3/2027~Q4/2029</div>
+          <div class="phase-periods">
+            <div class="timeline-period disabled" data-period="aa-work">
+              <div class="period-label">Work Period</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="timeline-phase" data-phase="mcb">
+          <div class="phase-title">decanting to MCB after A&amp;A</div>
+          <div class="phase-date">Q1/2030</div>
+          <div class="timeline-periods">
+            <div class="timeline-period" data-period="mcb-month1-month4" onclick="selectTimePeriod('mcb-month1-month4')">
+              <div class="period-label">1st to 4th Month</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 修改：模式指示器移到timeline下方 -->
+    <div class="mode-indicator-container">
+      <div class="mode-indicator" id="modeIndicator">左塔：MCBTC | 右塔：IPB</div>
+    </div>
+
+    <!-- 修改：縮放控制移到左側 -->
+    <div class="zoom-controls">
+      <div class="zoom-display" id="zoomDisplay">100%</div>
+      <div class="zoom-slider-container">
+        <input type="range" min="50" max="200" value="100" class="zoom-slider" id="zoomSlider" step="5" orient="vertical">
+      </div>
+      <button class="zoom-reset-btn" onclick="resetZoom()" title="重置縮放">⟲</button>
+    </div>
+
+    <div class="zoom-hint" id="zoomHint">
+      💡 Ctrl + 滾輪縮放 | 雙指捏合縮放
+    </div>
+    
+    <div class="building-container" id="buildingContainer">
+      <div class="building" id="building"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 建築數據
+const leftBuildingsData = [
+  {
+    name: 'MCBTC',
+    floors: {
+      12: ['12A MED WARD / Infectious Disease Ward', '12B MED WARD', '12C MED WARD / Infectious Disease Ward', 'Shared Facilities'],
+      11: ['11A MED WARD', '11B MED WARD', '11C MED WARD', 'Shared Facilities'],
+      10: ['10A MED WARD (Renal Transplant Centre)', '10B MED WARD / Poison Treatment Centre', '10C MED WARD (CCU / HDU)', 'Shared Facilities'],
+      9: ['9A ORT WARD', '9B ORT WARD', '9C ORT WARD', 'Shared Facilities'],
+      8: ['8A SUR WARD', '8B SUR WARD', '8C SUR WARD / Surgical HDU', 'Shared Facilities'],
+      7: ['7A MED WARD (Stroke Unit) / Neurosurgery HDU', '7B SUR WARD (Neurosurgery)', '7C SUR WARD (Cardiothoracic)', 'Shared Facilities'],
+      6: ['PRIVATE WARD', 'STERILE SUPPLIES UNIT (Suspension during A&A)'],
+      5: ['ICU (5/F)', 'BURNS CENTRE', 'SKIN BANK', 'Operating Theatre (5/F) (Suspension during A&A)'],
+      4: ['ICU (4/F)', '4B INTEGRATED WARD (Eye / ENT Head & Neck / Dental)', 'DEPARTMENT OF ANAESTHESIA & INTENSIVE CARE'],
+      3: ['BLOOD BANK', 'RAPID RESPONSE LAB', 'DSU', 'Operating Theatre (3/F) (Demolish)'],
+      2: ['DIIR (Suspension during A&A)', 'CARDIOVASCULAR INTERVENTION CENTRE', 'EM WARD'],
+      1: ['AUDITORIUM (Suspension during A&A)', 'SHROFF', 'MAIN PHARMACY'],
+      0: ['Enquiry Counter', 'Security Control Room', 'CCMS Room', 'Rehab Shop', 'Convenience Store', 'AED', 'EARO', 'DDO', 'MORTUARY', 'MRI CENTRE'],
+      'B01': ['PLANT ROOMS', 'TUNNEL'],
+      'B02': []
+    },
+    departments: {
+      'M&T': { wards: ['12A', '12B', '12C', '11A', '11B', '11C', '10A', '10B', '10C', '7A'] },
+      'SURG': { wards: ['8A', '8B', '8C', '7B', '7C'] },
+      'ORT': { wards: ['9A', '9B', '9C'] },
+      'OT': { wards: ['Operating Theatre (5/F)', 'Operating Theatre (3/F)', 'DSU'] },
+      'ICU': { wards: ['ICU (5/F)', 'ICU (4/F)'] },
+      'BURN': { wards: ['BURNS CENTRE', 'SKIN BANK'] },
+      'PRIVATE': { wards: ['PRIVATE WARD'] },
+      'ENT': { wards: ['4B INTEGRATED WARD'] },
+      'AED': { wards: ['AED', 'EARO', 'DDO'] },
+      'DIIR': { wards: ['DIIR', 'MRI CENTRE'] },
+      'PHARMACY': { wards: ['MAIN PHARMACY'] }
+    }
+  },
+  {
+    name: 'CLINICAL SCIENCES BUILDING',
+    floors: {
+      11: ['HOSPITAL ADMINISTRATION OFFICES'],
+      10: ['CUHK CLINICAL RESEARCH CENTRE'],
+      9: ['DEPT OF MEDICINE & THERAPEUTICS FACULTY'],
+      8: ['GERIATRI SPECIAL', 'CLINICAL RESEARCH', 'TRIAL', 'ETHICS COMMITTEE'],
+      7: ['CUHK CLINICAL RESEARCH CENTRE'],
+      6: ['DEPT OF PAEDIATRICS', 'OTORHINOLARYNGOLOGY HEAD & NECK SURGERY'],
+      5: ['DEPT OF ORTHOPAEDICS & TRAUMATOLOGY'],
+      4: ['DEPARTMENT OF SURGERY'],
+      3: ['NURSE HR PAMM OMO FIN PFPE', 'DEPT OF ANAES & INTENSIVE CARE', 'HKGI'],
+      2: ['CUHK MEDICAL LIBRARY', 'CUHK LECTURE THEATRE', 'CUHK MEDCO', 'CUHK CLINICAL SKILLS CENTRE', 'O&S', 'MSSU', 'GR', 'PRO', 'MRO', 'HRS'],
+      1: ['DEPT OF ANATOMICAL & CELLULAR PATHOLOGY'],
+      0: ['EDU', 'DIIR', 'LITHOTHERAPY & ENDOSCOPY', 'FOREMAN OFFICES'],
+      'B01': ['EMSD WORKSHOPS', 'PLANT ROOMS'],
+      'B02': []
+    },
+    departments: {}
+  },
+  {
+    name: 'DAY TREATMENT BLOCK',
+    floors: {
+      11: ['11H PAED AMBULATORY', '11K PAED WARD', '11L PAED ISOL', '11M PAED ISOL'],
+      10: ['10H MED WARD', '10K MED WARD', '10L MED WARD', '10M MED WARD'],
+      9: ['9H SPECIALIST CLINIC', '9H STAFF CLINIC', '9L TEMP WARD', '9M TEMP WARD'],
+      8: ['8H SUR WARD', '8K SUR WARD', '8LM HAEMO/DIALYSIS & RENAL'],
+      7: ['7HK SURGICAL AMBULATORY', '7L PAED SURGRY', '7M PAED SURGRY'],
+      6: ['6HK PAED NICU/SCBU', '6L PAED WARD SCBU', '6M PAED WARD PICU'],
+      5: ['5H TEMP WARD', '5K ACUTE ONCOLOGY', '5L MED WARD', '5M MED WARD'],
+      4: ['4H INTEGRATED RENAL', '4K PAED SHARED FACILITY', '4L CUHK INTEGRATIVE MED', '4M MEDICAL CENTRE OBESITY'],
+      3: ['3H PULMONARY FUNCTION', '3K MEDICAL AMBULATORY', '3L DIABETES & ENDOCRINE', '3M DIABETES & ENDOCRINE'],
+      2: ['LECTURE THEATRE', 'MEDCO', 'CLINICAL SKILLS', 'O&S', 'MSSU', 'GR', 'PRO', 'MRO', 'HRS', 'SECURITY', 'CLUSTER SEC', 'CND OFFICE', 'CANTEEN'],
+      1: ['DATA CENTRE', 'CLINICAL PATHOLOGY', 'MICROBIOLOGY', 'PATHOLOGY TEACHING', 'CHEMICAL PATHOLOGY'],
+      0: ['BUILDING ENVT', 'REPAIR SHOP', 'OCC', 'SPEC ICT', 'POU', 'PHY', 'PAO', 'ENQU RCV', 'ADMIS', 'MILK FORMULA', 'UNIFORM', 'CATERING'],
+      'B01': ['STAFF CHG SS', 'BULK STORE', 'PLANT ROOMS', 'CENTRAL MEDICAL RECORDS'],
+      'B02': []
+    },
+    departments: {}
+  },
+  {
+    name: 'SPECIAL BLOCK',
+    floors: {
+      11: ['11EF PHASE I CLINICAL TRIAL CENTRE'],
+      10: ['10E TEMPORARY WARD', '10F TEMPORARY WARD'],
+      9: ['9E PRIVATE MATERNITY WARD', '9F ASSISTED REPRODUCTIVE TECH'],
+      8: ['8E POSTNATAL WARD', '8F POSTNATAL WARD'],
+      7: ['7E FIRST STAGE WARD', '7F ANTENATAL WARD'],
+      6: ['6EF DELIVERY SUITE'],
+      5: ['5E O&G DAY WARD', '5F O&G GYNAECOLOGY WARD'],
+      4: ['4E CLINICAL ONCOLOGY', '4F CLINICAL ONCOLOGY'],
+      3: ['3E CLINICAL ONCOLOGY', '3F CLINICAL ONCOLOGY', 'VACANT'],
+      2: ['2E DEANS OFFICE', '2F FACULTY PLANNING', '2F CUHK-PWH CLINICAL RESEARCH'],
+      1: ['1E CUHK O&G', '1F ANT LAB SEMEN BANK'],
+      0: ['ENDOSCOPY CENTRE'],
+      'B01': ['PLANT ROOMS', 'STAFF CHANGING', 'VARIOUS STORES'],
+      'B02': []
+    },
+    departments: {}
+  }
+];
+
+const rightTowerData = {
+  19: { wards: ['ISOL A WARD', 'ISOL B WARD'], programme: [] },
+  18: { wards: ['PAED SUR/ORT WARD', 'PAED IP WARD'], programme: ['Plant Main BDTD, HPFM', 'PAED DAY'] },
+  17: { wards: ['PAED ISOL WARD', ''], programme: ['NICU/SCBU', 'PICU'] },
+  16: { wards: ['OBS WARD', 'OBS WARD'], programme: ['Integrated Birth Unit', 'LABOUR & DELIVERY PROGRAMME'] },
+  15: { wards: ['GENERIC WARD', 'GENERIC WARD'], programme: ['O&G DAY & PRIVATE WARD', 'IVF'] },
+  14: { wards: ['GENERIC WARD', 'GENERIC WARD'], programme: ['PABX'] },
+  13: { wards: ['MSK WARD', 'MSK WARD'], programme: ['MSK PROGRAMME', 'Plant EMSTF'] },
+  12: { wards: ['KIDNEY WARD', 'GENERIC WARD'], programme: ['KIDNEY PROGRAMME', 'MACC DMEC'] },
+  11: { wards: ['NIV/GI', 'GI WARD'], programme: ['GI PROGRAMME', 'OFFICES (MED & SURG & PAED)'] },
+  10: { wards: ['CTS WARD', 'CTS WARD'], programme: ['CTS PROGRAMME', 'CATH LAB', 'CCU'] },
+  9: { wards: ['NEURO WARD', 'NEURO WARD'], programme: ['NEURO PROGRAMME', 'REHAB HUB', 'IT OFFICE'] },
+  8: { wards: ['GENERIC WARD', 'EMW WARD'], programme: ['DISCHARGE LOUNGE', 'IT OFFICE', 'SPIRITUAL', 'DOCTORS LOUNGE'] },
+  7: { wards: [], programme: ['PERIOPERATIVE SUITE 2', 'DOSA DSU ENDOSCOPY'] },
+  6: { wards: [], programme: ['STAFF CHG (OT)', 'MED RECORDS', 'HPFM/BESM REPAIR'] },
+  5: { wards: [], programme: ['PERIOPERATIVE SUITE 1', 'ICU', 'HDU', 'PERIOP SUPPORT', 'OFFICE'] },
+  4: { wards: [], programme: ['ICU', 'HDU', 'SSU', 'STAFF CHG (N)', 'STAFF CHG (SS)'] },
+  3: { wards: [], programme: ['MICB RESEARCH FACILITIES'] },
+  2: { wards: [], programme: ['HAEM', 'BLOOD BANK', 'CHEM PATH', 'HISTOPATHOLOGY', 'ICN', 'PABX'] },
+  1: { wards: [], programme: ['PHARMACY', 'SOPC PRIVATE CLINIC', 'INQUIRY', 'CAFETERIA', 'SHROFF', 'AED OFFICE'] },
+  0: { wards: [], programme: ['AED', 'DIIR', 'EARO'] },
+  'B01': { wards: [], programme: ['KITCHEN', 'MILK KITCHEN', 'P&MM', 'HOSPITAL SUPPLIES', 'HOUSE KEEPING', 'LINEN', 'MORTUARY', 'SECURITY', 'NEATS LOUNGE'] },
+  'B02': { wards: [], programme: ['CARPARK'] }
+};
+
+// 新增：時間線連結數據
+const timelineLinks = {
+  // 1st week 對應的病房
+  'ipeb-week1': {
+    left: [
+      { building: 0, floor: '6', index: 0, name: 'PRIVATE WARD' },
+      { building: 0, floor: '5', index: 1, name: 'BURNS CENTRE' },
+      { building: 0, floor: '5', index: 2, name: 'SKIN BANK' },
+      { building: 0, floor: '4', index: 1, name: '4B INTEGRATED WARD (Eye / ENT Head & Neck / Dental)' }
+    ],
+    right: []
+  },
+  // 2nd week to 4th month 對應的病房（MCBTC中除了1st week以外的其他病房）
+  'ipeb-week2-month4': {
+    left: [
+      // 12樓
+      { building: 0, floor: '12', index: 0, name: '12A MED WARD / Infectious Disease Ward' },
+      { building: 0, floor: '12', index: 1, name: '12B MED WARD' },
+      { building: 0, floor: '12', index: 2, name: '12C MED WARD / Infectious Disease Ward' },
+      // 11樓
+      { building: 0, floor: '11', index: 0, name: '11A MED WARD' },
+      { building: 0, floor: '11', index: 1, name: '11B MED WARD' },
+      { building: 0, floor: '11', index: 2, name: '11C MED WARD' },
+      // 10樓
+      { building: 0, floor: '10', index: 0, name: '10A MED WARD (Renal Transplant Centre)' },
+      { building: 0, floor: '10', index: 1, name: '10B MED WARD / Poison Treatment Centre' },
+      { building: 0, floor: '10', index: 2, name: '10C MED WARD (CCU / HDU)' },
+      // 9樓
+      { building: 0, floor: '9', index: 0, name: '9A ORT WARD' },
+      { building: 0, floor: '9', index: 1, name: '9B ORT WARD' },
+      { building: 0, floor: '9', index: 2, name: '9C ORT WARD' },
+      // 8樓
+      { building: 0, floor: '8', index: 0, name: '8A SUR WARD' },
+      { building: 0, floor: '8', index: 1, name: '8B SUR WARD' },
+      { building: 0, floor: '8', index: 2, name: '8C SUR WARD / Surgical HDU' },
+      // 7樓
+      { building: 0, floor: '7', index: 0, name: '7A MED WARD (Stroke Unit) / Neurosurgery HDU' },
+      { building: 0, floor: '7', index: 1, name: '7B SUR WARD (Neurosurgery)' },
+      { building: 0, floor: '7', index: 2, name: '7C SUR WARD (Cardiothoracic)' },
+      // 5樓（排除已包含在1st week的）
+      { building: 0, floor: '5', index: 0, name: 'ICU (5/F)' },
+      { building: 0, floor: '5', index: 3, name: 'Operating Theatre (5/F) (Suspension during A&A)' },
+      // 4樓（排除已包含在1st week的）
+      { building: 0, floor: '4', index: 0, name: 'ICU (4/F)' },
+      { building: 0, floor: '4', index: 2, name: 'DEPARTMENT OF ANAESTHESIA & INTENSIVE CARE' },
+      // 3樓
+      { building: 0, floor: '3', index: 0, name: 'BLOOD BANK' },
+      { building: 0, floor: '3', index: 1, name: 'RAPID RESPONSE LAB' },
+      { building: 0, floor: '3', index: 2, name: 'DSU' },
+      { building: 0, floor: '3', index: 3, name: 'Operating Theatre (3/F) (Demolish)' },
+      // 2樓
+      { building: 0, floor: '2', index: 0, name: 'DIIR (Suspension during A&A)' },
+      { building: 0, floor: '2', index: 1, name: 'CARDIOVASCULAR INTERVENTION CENTRE' },
+      { building: 0, floor: '2', index: 2, name: 'EM WARD' },
+      // 1樓
+      { building: 0, floor: '1', index: 0, name: 'AUDITORIUM (Suspension during A&A)' },
+      { building: 0, floor: '1', index: 1, name: 'SHROFF' },
+      { building: 0, floor: '1', index: 2, name: 'MAIN PHARMACY' },
+      // 0樓
+      { building: 0, floor: '0', index: 0, name: 'Enquiry Counter' },
+      { building: 0, floor: '0', index: 1, name: 'Security Control Room' },
+      { building: 0, floor: '0', index: 2, name: 'CCMS Room' },
+      { building: 0, floor: '0', index: 3, name: 'Rehab Shop' },
+      { building: 0, floor: '0', index: 4, name: 'Convenience Store' },
+      { building: 0, floor: '0', index: 5, name: 'AED' },
+      { building: 0, floor: '0', index: 6, name: 'EARO' },
+      { building: 0, floor: '0', index: 7, name: 'DDO' },
+      { building: 0, floor: '0', index: 8, name: 'MORTUARY' },
+      { building: 0, floor: '0', index: 9, name: 'MRI CENTRE' },
+      // B01樓
+      { building: 0, floor: 'B01', index: 0, name: 'PLANT ROOMS' },
+      { building: 0, floor: 'B01', index: 1, name: 'TUNNEL' }
+    ],
+    right: []
+  },
+  // 1st to 4th Month 對應的病房
+  'mcb-month1-month4': {
+    left: [
+      // 這些病房在遷移回MCB後啟用
+      { building: 0, floor: '6', index: 1, name: 'STERILE SUPPLIES UNIT (Suspension during A&A)' },
+      { building: 0, floor: '5', index: 3, name: 'Operating Theatre (5/F) (Suspension during A&A)' },
+      { building: 0, floor: '2', index: 0, name: 'DIIR (Suspension during A&A)' },
+      { building: 0, floor: '1', index: 0, name: 'AUDITORIUM (Suspension during A&A)' }
+    ],
+    right: []
+  }
+};
+
+const timelineWardMapping = {
+  'ipeb-week1': {
+    left: [{ building: 0, floor: '12', text: '12A MED WARD' }, { building: 0, floor: '12', text: '12C MED WARD' }],
+    right: [{ floor: '19', text: 'ISOL A WARD' }, { floor: '19', text: 'ISOL B WARD' }]
+  },
+  'ipeb-week2-month4': {
+    left: [{ building: 0, floor: '12', text: '12B MED WARD' }, { building: 0, floor: '11', text: '11A MED WARD' }, { building: 0, floor: '11', text: '11B MED WARD' }, { building: 0, floor: '11', text: '11C MED WARD' }],
+    right: []
+  },
+  'mcb-month1-month4': {
+    left: [{ building: 0, floor: '10', text: '10A MED WARD' }, { building: 0, floor: '10', text: '10B MED WARD' }, { building: 0, floor: '10', text: '10C MED WARD' }],
+    right: []
+  }
+};
+
+// 完整的連結數據
+const linkedSpaces = [
+  // IPB 14F Generic Ward 連結到其他建築
+  { 
+    right: [{ floor: '14', type: 'ward', index: 'w0' }], 
+    left: [
+      { building: 1, floor: '8', index: 0 },  // Clinical Sciences Building 8F
+      { building: 2, floor: '10', index: 0 }, // Day Treatment Block 10F
+      { building: 3, floor: '9', index: 0 }   // Special Block 9F
+    ]
+  },
+  { 
+    right: [{ floor: '14', type: 'ward', index: 'w1' }], 
+    left: [
+      { building: 1, floor: '8', index: 1 },
+      { building: 2, floor: '10', index: 1 },
+      { building: 3, floor: '9', index: 1 }
+    ]
+  },
+  // IPB 13F MSK WARD 連結到 MCBTC
+  { 
+    right: [{ floor: '13', type: 'ward', index: 'w0' }, { floor: '13', type: 'ward', index: 'w1' }], 
+    left: [
+      { building: 0, floor: '9', index: 0 },  // MCBTC 9A
+      { building: 0, floor: '9', index: 1 },  // MCBTC 9B
+      { building: 0, floor: '9', index: 2 }   // MCBTC 9C
+    ]
+  },
+  // IPB 10F CTS WARD 連結到 MCBTC
+  { 
+    right: [{ floor: '10', type: 'ward', index: 'w0' }], 
+    left: [
+      { building: 0, floor: '7', index: 2 }   // MCBTC 7C
+    ]
+  },
+  // IPB 其他連結
+  { 
+    right: [{ floor: '19', type: 'ward', index: 'w0' }, { floor: '19', type: 'ward', index: 'w1' }], 
+    left: [
+      { building: 0, floor: '12', index: 0 },  // MCBTC 12A
+      { building: 0, floor: '12', index: 2 }   // MCBTC 12C
+    ]
+  },
+  { 
+    right: [{ floor: '11', type: 'ward', index: 'w0' }], 
+    left: [
+      { building: 0, floor: '12', index: 1 },  // MCBTC 12B
+      { building: 0, floor: '10', index: 1 }   // MCBTC 10B
+    ]
+  },
+  { 
+    right: [{ floor: '9', type: 'ward', index: 'w1' }], 
+    left: [
+      { building: 0, floor: '11', index: 2 }   // MCBTC 11C
+    ]
+  },
+  { 
+    right: [{ floor: '12', type: 'ward', index: 'w0' }], 
+    left: [
+      { building: 0, floor: '10', index: 0 }   // MCBTC 10A
+    ]
+  },
+  { 
+    right: [{ floor: '9', type: 'ward', index: 'w0' }], 
+    left: [
+      { building: 0, floor: '7', index: 0 }   // MCBTC 7A
+    ]
+  },
+  { 
+    right: [{ floor: '18', type: 'ward', index: 'w0' }], 
+    left: [
+      { building: 0, floor: '4', index: 1 }   // MCBTC 4B
+    ]
+  }
+];
+
+// 全局變量
+let currentLeftBuilding = 0;
+let selectedSpaces = new Set();
+let currentZoom = 100;
+let currentDept = null;
+let selectedTimePeriod = null;
+let lastTouchDistance = 0;
+let currentClickedSpace = null;
+let currentLinkedGroup = null;
+
+// 渲染建築
+function renderBuilding() {
+  const building = document.getElementById('building');
+  building.innerHTML = '';
+  const leftData = leftBuildingsData[currentLeftBuilding].floors;
+  const allFloors = new Set([...Object.keys(leftData), ...Object.keys(rightTowerData)]);
+  const floorOrder = ['21', '20', '19', '18', '17', '16', '15', '14', '13', '12', '11', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0', 'B01', 'B02'];
+  const sortedFloors = floorOrder.filter(f => allFloors.has(f));
+
+  sortedFloors.forEach(floor => {
+    const floorRow = document.createElement('div');
+    floorRow.className = 'floor-row';
+
+    const leftTower = document.createElement('div');
+    leftTower.className = 'tower left';
+    if (leftData[floor] && leftData[floor].length > 0) {
+      const spaces = leftData[floor];
+      const maxPerRow = 5;
+      for (let i = 0; i < spaces.length; i += maxPerRow) {
+        const spaceRow = document.createElement('div');
+        spaceRow.className = 'space-row';
+        const rowSpaces = spaces.slice(i, i + maxPerRow);
+        rowSpaces.forEach((space, idx) => {
+          const spaceDiv = document.createElement('div');
+          spaceDiv.className = 'space';
+          spaceDiv.textContent = space;
+          spaceDiv.dataset.tower = 'left';
+          spaceDiv.dataset.floor = floor;
+          spaceDiv.dataset.index = i + idx;
+          spaceDiv.dataset.building = currentLeftBuilding;
+          spaceDiv.onclick = () => toggleSpace('left', floor, i + idx, currentLeftBuilding);
+          spaceRow.appendChild(spaceDiv);
+        });
+        leftTower.appendChild(spaceRow);
+      }
+    }
+
+    const floorNumber = document.createElement('div');
+    floorNumber.className = 'floor-number';
+    floorNumber.textContent = floor;
+
+    const rightTower = document.createElement('div');
+    rightTower.className = 'tower right';
+    if (rightTowerData[floor]) {
+      const floorData = rightTowerData[floor];
+      const spaceRow = document.createElement('div');
+      spaceRow.className = 'space-row';
+
+      if (floorData.wards && floorData.wards.length > 0) {
+        floorData.wards.forEach((ward, idx) => {
+          if (ward) {
+            const wardDiv = document.createElement('div');
+            wardDiv.className = 'space ward';
+            if (floor === '17' && idx === 0) {
+              wardDiv.classList.add('extended');
+            }
+            wardDiv.textContent = ward;
+            wardDiv.dataset.tower = 'right';
+            wardDiv.dataset.floor = floor;
+            wardDiv.dataset.type = 'ward';
+            wardDiv.dataset.index = 'w' + idx;
+            wardDiv.onclick = () => toggleSpace('right', floor, 'w' + idx, null);
+            spaceRow.appendChild(wardDiv);
+          }
+        });
+      }
+
+      if (floorData.wards && floorData.wards.some(w => w) && floorData.programme && floorData.programme.length > 0) {
+        const divider = document.createElement('div');
+        divider.className = 'divider';
+        spaceRow.appendChild(divider);
+      }
+
+      if (floorData.programme && floorData.programme.length > 0) {
+        floorData.programme.forEach((prog, idx) => {
+          const progDiv = document.createElement('div');
+          progDiv.className = 'programme-floor';
+          progDiv.textContent = prog;
+          progDiv.dataset.tower = 'right';
+          progDiv.dataset.floor = floor;
+          progDiv.dataset.type = 'programme';
+          progDiv.dataset.index = 'p' + idx;
+          progDiv.onclick = () => toggleSpace('right', floor, 'p' + idx, null);
+          spaceRow.appendChild(progDiv);
+        });
+      }
+
+      if (spaceRow.children.length > 0) {
+        rightTower.appendChild(spaceRow);
+      } else {
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'empty-floor';
+        emptyDiv.textContent = '無空間';
+        rightTower.appendChild(emptyDiv);
+      }
+    }
+
+    floorRow.appendChild(leftTower);
+    floorRow.appendChild(floorNumber);
+    floorRow.appendChild(rightTower);
+    building.appendChild(floorRow);
+  });
+
+  updateDisplay();
+}
+
+// 渲染部門
+function renderDepartments() {
+  const deptButtons = document.getElementById('deptButtons');
+  const deptSection = document.getElementById('deptSection');
+  const departments = leftBuildingsData[currentLeftBuilding].departments;
+  
+  if (!departments || Object.keys(departments).length === 0) {
+    deptSection.style.display = 'none';
+    return;
+  }
+  
+  deptSection.style.display = 'block';
+  deptButtons.innerHTML = '';
+  Object.keys(departments).forEach(dept => {
+    const btn = document.createElement('button');
+    btn.className = 'dept-btn';
+    btn.textContent = dept;
+    btn.onclick = () => selectDepartment(dept);
+    deptButtons.appendChild(btn);
+  });
+  document.getElementById('wardSection').style.display = 'none';
+}
+
+// 選擇部門
+function selectDepartment(dept) {
+  currentDept = dept;
+  const departments = leftBuildingsData[currentLeftBuilding].departments;
+  const wards = departments[dept].wards;
+  
+  document.querySelectorAll('.dept-btn').forEach(btn => {
+    if (btn.textContent === dept) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+  
+  const wardButtons = document.getElementById('wardButtons');
+  const wardSection = document.getElementById('wardSection');
+  wardButtons.innerHTML = '';
+  wards.forEach(ward => {
+    const btn = document.createElement('button');
+    btn.className = 'ward-btn';
+    btn.textContent = ward;
+    btn.onclick = () => selectWard(ward);
+    wardButtons.appendChild(btn);
+  });
+  wardSection.style.display = 'block';
+}
+
+// 選擇病房
+function selectWard(wardName) {
+  selectedSpaces.clear();
+  document.querySelectorAll('.space').forEach(space => {
+    const spaceText = space.textContent;
+    if (spaceText.includes(wardName) || wardName.includes(spaceText.split(' ')[0])) {
+      const key = `${space.dataset.tower}-${space.dataset.building || currentLeftBuilding}-${space.dataset.floor}-${space.dataset.index}`;
+      selectedSpaces.add(key);
+    }
+  });
+  
+  document.querySelectorAll('.ward-btn').forEach(btn => {
+    if (btn.textContent === wardName) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+  updateDisplay();
+}
+
+// 切換建築
+function switchLeftBuilding(index) {
+  currentLeftBuilding = index;
+  
+  document.querySelectorAll('.building-btn').forEach((btn, i) => {
+    if (i === index) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+  
+  const buildingName = leftBuildingsData[index].name;
+  document.getElementById('modeIndicator').textContent = '左塔：' + buildingName + ' | 右塔：IPB';
+  
+  renderBuilding();
+  renderDepartments();
+  
+  // 保持當前的連結組顯示
+  if (currentLinkedGroup) {
+    selectedSpaces.clear();
+    
+    // 添加右塔空間（黃色）
+    currentLinkedGroup.right.forEach(space => {
+      const key = `right-${currentLeftBuilding}-${space.floor}-${space.index}`;
+      selectedSpaces.add(key);
+    });
+    
+    // 添加左塔空間（藍色）
+    currentLinkedGroup.left.forEach(space => {
+      const key = `left-${space.building}-${space.floor}-${space.index}`;
+      selectedSpaces.add(key);
+    });
+    
+    updateDisplay();
+  }
+}
+
+// 切換空間選擇
+function toggleSpace(tower, floor, index, buildingIndex) {
+  selectedSpaces.clear();
+  currentLinkedGroup = null;
+  
+  const clickedSpace = { 
+    tower, 
+    floor, 
+    index: typeof index === 'string' ? index : parseInt(index),
+    buildingIndex: buildingIndex !== null ? buildingIndex : currentLeftBuilding 
+  };
+  
+  currentClickedSpace = clickedSpace;
+  
+  // 檢查是否點擊了時間線相關的病房
+  let timelinePeriod = null;
+  
+  // 檢查是否屬於任何時間線連結
+  for (const [period, links] of Object.entries(timelineLinks)) {
+    let isInTimeline = false;
+    
+    if (tower === 'left') {
+      isInTimeline = links.left.some(l => 
+        l.building === clickedSpace.buildingIndex && 
+        l.floor === clickedSpace.floor && 
+        l.index === clickedSpace.index
+      );
+    } else {
+      isInTimeline = links.right.some(r => 
+        r.floor === clickedSpace.floor && 
+        r.index === clickedSpace.index
+      );
+    }
+    
+    if (isInTimeline) {
+      timelinePeriod = period;
+      break;
+    }
+  }
+  
+  // 如果點擊了時間線相關病房，只選擇該病房並亮燈對應時間線
+  if (timelinePeriod) {
+    const key = `${tower}-${buildingIndex !== null && tower === 'left' ? buildingIndex : currentLeftBuilding}-${floor}-${index}`;
+    selectedSpaces.add(key);
+    
+    // 清除其他時間線的亮燈
+    document.querySelectorAll('.timeline-period').forEach(period => {
+      period.classList.remove('active');
+    });
+    
+    // 亮燈對應的時間線
+    document.querySelector(`.timeline-period[data-period="${timelinePeriod}"]`).classList.add('active');
+    selectedTimePeriod = timelinePeriod;
+  } else {
+    // 如果不是時間線相關病房，執行原有的連結邏輯
+    const linkedGroups = [];
+    
+    linkedSpaces.forEach(link => {
+      if (tower === 'left') {
+        if (link.left.some(l => 
+          l.building === clickedSpace.buildingIndex && 
+          l.floor === clickedSpace.floor && 
+          l.index === clickedSpace.index
+        )) {
+          linkedGroups.push(link);
+        }
+      } else {
+        if (link.right.some(r => 
+          r.floor === clickedSpace.floor && 
+          r.index === clickedSpace.index
+        )) {
+          linkedGroups.push(link);
+        }
+      }
+    });
+    
+    if (linkedGroups.length > 0) {
+      currentLinkedGroup = {
+        right: [],
+        left: []
+      };
+      
+      linkedGroups.forEach(group => {
+        group.right.forEach(space => {
+          if (!currentLinkedGroup.right.some(s => 
+            s.floor === space.floor && s.index === space.index
+          )) {
+            currentLinkedGroup.right.push(space);
+          }
+        });
+      });
+      
+      linkedGroups.forEach(group => {
+        group.left.forEach(space => {
+          if (!currentLinkedGroup.left.some(s => 
+            s.building === space.building && 
+            s.floor === space.floor && 
+            s.index === space.index
+          )) {
+            currentLinkedGroup.left.push(space);
+          }
+        });
+      });
+      
+      // 選擇所有相關空間
+      currentLinkedGroup.right.forEach(space => {
+        const key = `right-${currentLeftBuilding}-${space.floor}-${space.index}`;
+        selectedSpaces.add(key);
+      });
+      
+      currentLinkedGroup.left.forEach(space => {
+        const key = `left-${space.building}-${space.floor}-${space.index}`;
+        selectedSpaces.add(key);
+      });
+    }
+    
+    // 清除時間線亮燈
+    document.querySelectorAll('.timeline-period').forEach(period => {
+      period.classList.remove('active');
+    });
+    selectedTimePeriod = null;
+  }
+  
+  updateDisplay();
+  updateLinkDisplay();
+}
+
+// 選擇時間段
+function selectTimePeriod(period) {
+  // 清除所有選擇
+  selectedSpaces.clear();
+  currentLinkedGroup = null;
+  currentClickedSpace = null;
+  
+  // 更新時間線顯示
+  document.querySelectorAll('.timeline-period').forEach(p => {
+    if (p.dataset.period === period) {
+      p.classList.add('active');
+    } else {
+      p.classList.remove('active');
+    }
+  });
+  
+  if (selectedTimePeriod === period) {
+    selectedTimePeriod = null;
+    document.querySelectorAll('.timeline-period').forEach(p => {
+      p.classList.remove('active');
+    });
+  } else {
+    selectedTimePeriod = period;
+    
+    // 選擇該時間段對應的所有病房
+    const timelineLink = timelineLinks[period];
+    if (timelineLink) {
+      // 選擇左塔病房（藍色）
+      timelineLink.left.forEach(space => {
+        const key = `left-${space.building}-${space.floor}-${space.index}`;
+        selectedSpaces.add(key);
+      });
+      
+      // 選擇右塔病房（黃色）
+      timelineLink.right.forEach(space => {
+        const key = `right-${currentLeftBuilding}-${space.floor}-${space.index}`;
+        selectedSpaces.add(key);
+      });
+    }
+  }
+  
+  updateDisplay();
+  updateLinkDisplay();
+}
+
+// 獲取空間的連結
+function getLinkedSpaces(tower, floor, index, buildingIndex) {
+  const linkedList = [];
+  const allLinkedGroups = [];
+  
+  linkedSpaces.forEach(link => {
+    if (tower === 'left') {
+      if (link.left.some(l => 
+        l.building === buildingIndex && 
+        l.floor === floor && 
+        l.index === parseInt(index)
+      )) {
+        allLinkedGroups.push(link);
+      }
+    } else {
+      if (link.right.some(r => 
+        r.floor === floor && 
+        r.index === index
+      )) {
+        allLinkedGroups.push(link);
+      }
+    }
+  });
+  
+  allLinkedGroups.forEach(link => {
+    link.left.forEach(leftSpace => {
+      if (!(tower === 'left' && 
+          leftSpace.building === buildingIndex && 
+          leftSpace.floor === floor && 
+          leftSpace.index === parseInt(index))) {
+        const spaceInfo = getSpaceInfo('left', leftSpace.floor, leftSpace.index, leftSpace.building);
+        if (spaceInfo) {
+          linkedList.push({
+            tower: 'left',
+            floor: leftSpace.floor,
+            index: leftSpace.index,
+            buildingIndex: leftSpace.building,
+            name: spaceInfo.name,
+            building: leftBuildingsData[leftSpace.building].name
+          });
+        }
+      }
+    });
+    
+    link.right.forEach(rightSpace => {
+      if (!(tower === 'right' && 
+          rightSpace.floor === floor && 
+          rightSpace.index === index)) {
+        const spaceInfo = getSpaceInfo('right', rightSpace.floor, rightSpace.index);
+        if (spaceInfo) {
+          linkedList.push({
+            tower: 'right',
+            floor: rightSpace.floor,
+            index: rightSpace.index,
+            buildingIndex: null,
+            name: spaceInfo.name,
+            building: 'IPB'
+          });
+        }
+      }
+    });
+  });
+  
+  return linkedList;
+}
+
+// 獲取空間信息
+function getSpaceInfo(tower, floor, index, buildingIndex = null) {
+  if (tower === 'left') {
+    const buildingIdx = buildingIndex !== null ? buildingIndex : currentLeftBuilding;
+    const floors = leftBuildingsData[buildingIdx].floors;
+    if (floors[floor] && floors[floor][index]) {
+      return {
+        name: floors[floor][index],
+        floor: floor
+      };
+    }
+  } else {
+    const floorData = rightTowerData[floor];
+    if (!floorData) return null;
+    
+    if (typeof index === 'string') {
+      if (index.startsWith('w')) {
+        const wardIndex = parseInt(index.substring(1));
+        if (floorData.wards && floorData.wards[wardIndex]) {
+          return {
+            name: floorData.wards[wardIndex],
+            floor: floor
+          };
+        }
+      } else if (index.startsWith('p')) {
+        const progIndex = parseInt(index.substring(1));
+        if (floorData.programme && floorData.programme[progIndex]) {
+          return {
+            name: floorData.programme[progIndex],
+            floor: floor
+          };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+// 更新連結顯示
+function updateLinkDisplay() {
+  const linkDisplay = document.getElementById('linkDisplay');
+  const linkedWardsList = document.getElementById('linkedWardsList');
+  const linkCount = document.getElementById('linkCount');
+  
+  if (!currentClickedSpace) {
+    linkDisplay.classList.add('empty');
+    return;
+  }
+  
+  const { tower, floor, index, buildingIndex } = currentClickedSpace;
+  const linkedList = getLinkedSpaces(tower, floor, index, buildingIndex);
+  
+  if (linkedList.length === 0) {
+    linkDisplay.classList.add('empty');
+    return;
+  }
+  
+  linkDisplay.classList.remove('empty');
+  linkCount.textContent = linkedList.length;
+  
+  linkedWardsList.innerHTML = '';
+  
+  // 按建築分組
+  const groupedByBuilding = {};
+  linkedList.forEach(item => {
+    const buildingName = item.building;
+    if (!groupedByBuilding[buildingName]) {
+      groupedByBuilding[buildingName] = [];
+    }
+    groupedByBuilding[buildingName].push(item);
+  });
+  
+  // 顯示各建築的相關空間
+  Object.entries(groupedByBuilding).forEach(([buildingName, spaces]) => {
+    const buildingHeader = document.createElement('div');
+    buildingHeader.className = 'building-tag';
+    buildingHeader.innerHTML = `<span class="building-tag-icon">🏢</span> ${buildingName}`;
+    linkedWardsList.appendChild(buildingHeader);
+    
+    spaces.forEach(item => {
+      const wardItem = document.createElement('div');
+      wardItem.className = 'linked-ward-item';
+      wardItem.onclick = () => {
+        selectedSpaces.clear();
+        
+        let targetLinkedGroup = null;
+        linkedSpaces.forEach(link => {
+          if (item.tower === 'left') {
+            if (link.left.some(l => 
+              l.building === item.buildingIndex && 
+              l.floor === item.floor && 
+              l.index === item.index
+            )) {
+              targetLinkedGroup = link;
+            }
+          } else {
+            if (link.right.some(r => 
+              r.floor === item.floor && 
+              r.index === item.index
+            )) {
+              targetLinkedGroup = link;
+            }
+          }
+        });
+        
+        if (targetLinkedGroup) {
+          currentLinkedGroup = targetLinkedGroup;
+          
+          targetLinkedGroup.right.forEach(space => {
+            const key = `right-${currentLeftBuilding}-${space.floor}-${space.index}`;
+            selectedSpaces.add(key);
+          });
+          
+          targetLinkedGroup.left.forEach(space => {
+            const key = `left-${space.building}-${space.floor}-${space.index}`;
+            selectedSpaces.add(key);
+          });
+          
+          if (item.tower === 'left' && item.buildingIndex !== currentLeftBuilding) {
+            updateDisplay();
+            switchLeftBuilding(item.buildingIndex);
+          } else {
+            scrollToSpace(item.tower, item.floor, item.index, item.buildingIndex);
+            updateDisplay();
+          }
+        }
+        
+        updateLinkDisplay();
+      };
+      
+      const wardInfo = document.createElement('div');
+      wardInfo.className = 'ward-info';
+      
+      const location = document.createElement('div');
+      location.className = 'ward-location';
+      location.textContent = `${item.floor}F`;
+      
+      const name = document.createElement('div');
+      name.className = 'ward-name';
+      name.textContent = item.name;
+      
+      wardInfo.appendChild(location);
+      wardInfo.appendChild(name);
+      wardItem.appendChild(wardInfo);
+      linkedWardsList.appendChild(wardItem);
+    });
+  });
+}
+
+// 滾動到指定空間並高亮
+function scrollToSpace(tower, floor, index, buildingIndex = null) {
+  document.querySelectorAll('.space, .programme-floor').forEach(el => {
+    el.classList.remove('highlight');
+  });
+  
+  if (tower === 'left' && buildingIndex !== null && buildingIndex !== currentLeftBuilding) {
+    updateDisplay();
+    switchLeftBuilding(buildingIndex);
+    
+    setTimeout(() => {
+      highlightSpace(tower, floor, index, buildingIndex);
+    }, 300);
+  } else {
+    highlightSpace(tower, floor, index, buildingIndex);
+  }
+}
+
+// 高亮空間
+function highlightSpace(tower, floor, index, buildingIndex) {
+  const selector = tower === 'left' 
+    ? `[data-tower="${tower}"][data-floor="${floor}"][data-index="${index}"][data-building="${buildingIndex || currentLeftBuilding}"]`
+    : `[data-tower="${tower}"][data-floor="${floor}"][data-index="${index}"]`;
+  
+  const targetSpace = document.querySelector(selector);
+  
+  if (targetSpace) {
+    targetSpace.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    
+    setTimeout(() => {
+      targetSpace.classList.add('highlight');
+      
+      setTimeout(() => {
+        targetSpace.classList.remove('highlight');
+      }, 3000);
+    }, 500);
+  }
+}
+
+// 更新顯示
+function updateDisplay() {
+  document.querySelectorAll('.space, .programme-floor').forEach(space => {
+    const building = space.dataset.tower === 'left' ? (space.dataset.building || currentLeftBuilding) : currentLeftBuilding;
+    const key = `${space.dataset.tower}-${building}-${space.dataset.floor}-${space.dataset.index}`;
+    if (selectedSpaces.has(key)) {
+      space.classList.add('selected');
+    } else {
+      space.classList.remove('selected');
+    }
+  });
+}
+
+// 清除所有選擇
+function clearAll() {
+  selectedSpaces.clear();
+  currentLinkedGroup = null;
+  currentDept = null;
+  selectedTimePeriod = null;
+  currentClickedSpace = null;
+  document.querySelectorAll('.dept-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.ward-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.timeline-period').forEach(period => period.classList.remove('active'));
+  document.getElementById('wardSection').style.display = 'none';
+  updateDisplay();
+  updateLinkDisplay();
+}
+
+// 切換面板
+function togglePanel() {
+  const panel = document.getElementById('controlPanel');
+  const btn = document.getElementById('toggleBtn');
+  panel.classList.toggle('collapsed');
+  btn.textContent = panel.classList.contains('collapsed') ? '▶' : '◀';
+}
+
+// 更新縮放
+function updateZoom() {
+  const building = document.getElementById('building');
+  const scale = currentZoom / 100;
+  building.style.transform = `scale(${scale})`;
+  document.getElementById('zoomDisplay').textContent = currentZoom + '%';
+  document.getElementById('zoomSlider').value = currentZoom;
+}
+
+// 重置縮放
+function resetZoom() {
+  currentZoom = 100;
+  updateZoom();
+}
+
+// 更新時間線顯示
+function updateTimelineDisplay() {
+  document.querySelectorAll('.timeline-period').forEach(period => {
+    const periodId = period.dataset.period;
+    if (periodId === selectedTimePeriod) {
+      period.classList.add('active');
+    } else {
+      period.classList.remove('active');
+    }
+  });
+}
+
+// 檢查時間線匹配
+function checkTimelineMatch() {
+  let matchedPeriod = null;
+  for (const [period, mapping] of Object.entries(timelineWardMapping)) {
+    let expectedCount = mapping.left.length + mapping.right.length;
+    let matchCount = 0;
+    
+    mapping.left.forEach(ward => {
+      document.querySelectorAll('.space').forEach(space => {
+        if (space.dataset.tower === 'left' && 
+            space.dataset.floor === ward.floor && 
+            space.textContent.includes(ward.text)) {
+          const key = `${space.dataset.tower}-${ward.building}-${space.dataset.floor}-${space.dataset.index}`;
+          if (selectedSpaces.has(key)) {
+            matchCount++;
+          }
+        }
+      });
+    });
+    
+    mapping.right.forEach(ward => {
+      document.querySelectorAll('.space, .programme-floor').forEach(space => {
+        if (space.dataset.tower === 'right' && 
+            space.dataset.floor === ward.floor && 
+            space.textContent.includes(ward.text)) {
+          const key = `${space.dataset.tower}-${currentLeftBuilding}-${space.dataset.floor}-${space.dataset.index}`;
+          if (selectedSpaces.has(key)) {
+            matchCount++;
+          }
+        }
+      });
+    });
+    
+    if (matchCount === expectedCount && selectedSpaces.size >= expectedCount) {
+      matchedPeriod = period;
+      break;
+    }
+  }
+  selectedTimePeriod = matchedPeriod;
+  updateTimelineDisplay();
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', function() {
+  const slider = document.getElementById('zoomSlider');
+  slider.addEventListener('input', function() {
+    currentZoom = parseInt(this.value);
+    updateZoom();
+  });
+  
+  const container = document.getElementById('buildingContainer');
+  container.addEventListener('wheel', function(e) {
+    if (e.ctrlKey) {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? -10 : 10;
+      currentZoom = Math.max(50, Math.min(200, currentZoom + delta));
+      updateZoom();
+      showZoomHint();
+    }
+  }, { passive: false });
+  
+  container.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 2) {
+      lastTouchDistance = Math.hypot(
+        e.touches[0].pageX - e.touches[1].pageX,
+        e.touches[0].pageY - e.touches[1].pageY
+      );
+    }
+  });
+  
+  container.addEventListener('touchmove', function(e) {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const currentDistance = Math.hypot(
+        e.touches[0].pageX - e.touches[1].pageX,
+        e.touches[0].pageY - e.touches[1].pageY
+      );
+      
+      if (lastTouchDistance > 0) {
+        const delta = (currentDistance - lastTouchDistance) * 0.5;
+        currentZoom = Math.max(50, Math.min(200, currentZoom + delta));
+        updateZoom();
+      }
+      
+      lastTouchDistance = currentDistance;
+      showZoomHint();
+    }
+  }, { passive: false });
+  
+  container.addEventListener('touchend', function() {
+    lastTouchDistance = 0;
+  });
+  
+  let hintTimeout;
+  function showZoomHint() {
+    const hint = document.getElementById('zoomHint');
+    hint.classList.add('show');
+    clearTimeout(hintTimeout);
+    hintTimeout = setTimeout(() => {
+      hint.classList.remove('show');
+    }, 2000);
+  }
+  
+  setTimeout(showZoomHint, 1000);
+  
+  renderBuilding();
+  renderDepartments();
+});
+</script>
+
+</body>
+</html>
